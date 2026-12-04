@@ -9,9 +9,16 @@
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "preview": "electron-vite preview",
-    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json"
+    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
+    "dist:linux": "electron-vite build && electron-builder --linux",
+    "dist:win": "electron-vite build && electron-builder --win",
+    "dist:mac": "electron-vite build && electron-builder --mac",
+    "dist:win-wsl": "bash scripts/dist-win-from-wsl.sh"
   },
   "dependencies": {
+    "jszip": "^3.10.2"
+  },
+  "devDependencies": {
     "@fontsource/amatic-sc": "^5.3.0",
     "@fontsource/baloo-2": "^5.3.0",
     "@fontsource/caveat": "^5.3.0",
@@ -22,16 +29,6 @@
     "@fontsource/pacifico": "^5.3.0",
     "@fontsource/patrick-hand": "^5.3.0",
     "@fontsource/playfair-display": "^5.3.0",
-    "jszip": "^3.10.2",
-    "konva": "^10.13.0",
-    "page-flip": "^2.0.7",
-    "pdf-lib": "^1.17.1",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "react-konva": "^19.3.2",
-    "zustand": "^5.1.0"
-  },
-  "devDependencies": {
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
@@ -39,7 +36,75 @@
     "electron": "^45.6.1",
     "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",
+    "konva": "^10.13.0",
+    "page-flip": "^2.0.7",
+    "pdf-lib": "^1.17.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-konva": "^19.3.2",
     "typescript": "^7.0.2",
-    "vite": "^8.4.1"
-  }
+    "vite": "^8.4.1",
+    "zustand": "^5.1.0"
+  },
+  "author": "imecon",
+  "homepage": "https://imecon.invalid",
+  "build": {
+    "appId": "app.imecon.desktop",
+    "productName": "imecon",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "out/main/**",
+      "out/preload/**",
+      "out/renderer/**",
+      "resources/**",
+      "package.json"
+    ],
+    "fileAssociations": [
+      {
+        "ext": "imecon",
+        "name": "imecon book",
+        "description": "imecon picture book",
+        "mimeType": "application/x-imecon",
+        "role": "Editor"
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "${productName}-${version}-setup.${ext}"
+    },
+    "portable": {
+      "artifactName": "${productName}-${version}-portable.${ext}"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Graphics",
+      "maintainer": "imecon",
+      "synopsis": "Picture book builder",
+      "artifactName": "${productName}-${version}-${arch}.${ext}",
+      "syncDesktopName": true
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.graphics-design"
+    },
+    "dmg": {
+      "artifactName": "${productName}-${version}.${ext}"
+    }
+  },
+  "desktopName": "imecon.desktop"
 }
