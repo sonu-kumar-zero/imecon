@@ -83,3 +83,17 @@ None of these were asked about. Each is easy to change.
 | Deleting | Deleting a template or a library sticker doesn't change books that already used it | — |
 | New shortcuts | Ctrl+D duplicate, arrow keys nudge 1 mm (Shift = 10 mm), Enter edits the selected text | — |
 | Adding the same thing twice | The new one is placed slightly down-right so it isn't hidden behind the first | — |
+
+## 2026-12-04 — Stage 2 approved, Stage 3 decisions
+
+| Area | Decision |
+|---|---|
+| Stage 2 | Approved, including the build choices listed above. |
+| PDF export | Choose quality each time: **Print** (300 dpi) or **Screen** (150 dpi). Optional **3 mm bleed** and **crop marks** for print shops. |
+| Image export | Choose **PNG or JPG** (JPG with a quality setting), **which pages** (all, current, or a range), and **image size**. |
+| Flipbook viewer | **Two-page spreads** like a real book: the cover alone, then left + right pages, turning with a 3D page curl. |
+| Viewer extras | Fullscreen, slideshow (auto-turn), soft page-turn sound (can be muted), arrow keys / clicking page edges / touchpad swipe. |
+| Viewer entry | A **Preview** button in the book editor's toolbar. |
+| Installers | Windows setup `.exe`, Windows portable `.exe`, Linux AppImage + `.deb`, macOS `.dmg` (configured; must be built on a Mac). |
+| `.imecon` files | Double-clicking a `.imecon` file opens it in imecon; the installers register the file type with its own icon. |
+| App icon | A new icon: Claude draws 2–3 options and the user picks one. |
