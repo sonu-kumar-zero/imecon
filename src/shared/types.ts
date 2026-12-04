@@ -239,6 +239,19 @@ export interface ImeconApi {
   stickersToBook(ids: string[]): Promise<Record<string, string>>
   /** Copy a book image into the library (used by "save page as template"). */
   bookImageToLibrary(file: string, name: string): Promise<LibrarySticker | null>
+
+  /** Ask where to save a PDF. */
+  exportChoosePdf(defaultName: string): Promise<string | null>
+  /** Ask for a folder to export page images into. */
+  exportChooseFolder(): Promise<string | null>
+  /** Write an exported file (a full path, or a file name inside `folder`). */
+  exportWrite(path: string, bytes: Uint8Array, folder?: string): Promise<string>
+  showInFolder(path: string): void
+
+  /** A .imecon file the app was started with (double-clicked), once. */
+  takeStartupFile(): Promise<string | null>
+  /** Called when a .imecon file is opened while the app is running. Returns an unsubscribe function. */
+  onOpenFile(cb: (path: string) => void): () => void
 }
 
 export const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'avif']

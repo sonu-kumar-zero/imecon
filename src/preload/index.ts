@@ -22,7 +22,19 @@ const api: ImeconApi = {
   stickersImport: (paths) => ipcRenderer.invoke('stickers:import', paths),
   stickerDelete: (id) => ipcRenderer.invoke('stickers:delete', id),
   stickersToBook: (ids) => ipcRenderer.invoke('stickers:to-book', ids),
-  bookImageToLibrary: (file, name) => ipcRenderer.invoke('stickers:from-book', file, name)
+  bookImageToLibrary: (file, name) => ipcRenderer.invoke('stickers:from-book', file, name),
+
+  exportChoosePdf: (name) => ipcRenderer.invoke('export:choose-pdf', name),
+  exportChooseFolder: () => ipcRenderer.invoke('export:choose-folder'),
+  exportWrite: (path, bytes, folder) => ipcRenderer.invoke('export:write', path, bytes, folder),
+  showInFolder: (path) => ipcRenderer.send('export:show', path),
+
+  takeStartupFile: () => ipcRenderer.invoke('app:startup-file'),
+  onOpenFile: (cb) => {
+    const listener = (_e: Electron.IpcRendererEvent, path: string): void => cb(path)
+    ipcRenderer.on('app:open-file', listener)
+    return () => ipcRenderer.removeListener('app:open-file', listener)
+  }
 }
 
 contextBridge.exposeInMainWorld('imecon', api)

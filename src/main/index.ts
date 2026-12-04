@@ -1,4 +1,5 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, net, protocol, session, shell } from 'electron'
+import { existsSync, promises as fs } from 'fs'
 import { basename, join } from 'path'
 import { pathToFileURL } from 'url'
 import { BOOK_EXTENSION, IMAGE_EXTENSIONS, SaveRequest, STICKER_EXTENSIONS, Template } from '@shared/types'
@@ -17,15 +18,37 @@ protocol.registerSchemesAsPrivileged([
 let win: BrowserWindow | null = null
 let dirty = false
 
+/** The .imecon file named on a command line (double-clicking a book passes its path). */
+function bookArg(argv: string[]): string | null {
+  return argv.slice(1).find((a) => a.toLowerCase().endsWith(`.${BOOK_EXTENSION}`) && existsSync(a)) ?? null
+}
+
+/** A book to open once the window is ready to ask for it. */
+let startupFile: string | null = bookArg(process.argv)
+
+function openInWindow(path: string): void {
+  if (win && !win.webContents.isLoading()) win.webContents.send('app:open-file', path)
+  else startupFile = path
+}
+
 if (!app.requestSingleInstanceLock()) {
   app.quit()
 }
 
-app.on('second-instance', () => {
+// Opening a book while imecon is already running: the second launch hands it over here.
+app.on('second-instance', (_e, argv) => {
   if (win) {
     if (win.isMinimized()) win.restore()
     win.focus()
   }
+  const file = bookArg(argv)
+  if (file) openInWindow(file)
+})
+
+// macOS delivers double-clicked files with this event instead of the command line.
+app.on('open-file', (e, path) => {
+  e.preventDefault()
+  openInWindow(path)
 })
 
 function createWindow(): void {
@@ -171,6 +194,35 @@ function registerIpc(): void {
   ipcMain.handle('stickers:delete', (_e, id: string) => lib.deleteSticker(id))
   ipcMain.handle('stickers:to-book', (_e, ids: string[]) => lib.stickersToBook(ids))
   ipcMain.handle('stickers:from-book', (_e, file: string, name: string) => lib.bookImageToLibrary(file, name))
+
+  ipcMain.handle('export:choose-pdf', async (_e, name: string) => {
+    const res = await dialog.showSaveDialog(win!, {
+      title: 'Export PDF',
+      defaultPath: `${name}.pdf`,
+      filters: [{ name: 'PDF', extensions: ['pdf'] }]
+    })
+    if (res.canceled || !res.filePath) return null
+    return res.filePath.toLowerCase().endsWith('.pdf') ? res.filePath : `${res.filePath}.pdf`
+  })
+  ipcMain.handle('export:choose-folder', async () => {
+    const res = await dialog.showOpenDialog(win!, {
+      title: 'Choose a folder for the page images',
+      properties: ['openDirectory', 'createDirectory']
+    })
+    return res.canceled || !res.filePaths[0] ? null : res.filePaths[0]
+  })
+  ipcMain.handle('export:write', async (_e, path: string, bytes: Uint8Array, folder?: string) => {
+    const target = folder ? join(folder, basename(path)) : path
+    await fs.writeFile(target, bytes)
+    return target
+  })
+  ipcMain.on('export:show', (_e, path: string) => shell.showItemInFolder(path))
+
+  ipcMain.handle('app:startup-file', () => {
+    const f = startupFile
+    startupFile = null
+    return f
+  })
 
   ipcMain.handle('book:confirm-discard', async () => {
     if (!dirty) return true
