@@ -30,3 +30,4 @@ node node_modules/electron/install.js
 - [docs/decisions.md](docs/decisions.md) lists every decision made so far.
 - [docs/design.md](docs/design.md) is the overall design.
 - [docs/stage-1.md](docs/stage-1.md) covers what Stage 1 includes and where the code lives.
+- [docs/stage-2.md](docs/stage-2.md) covers templates, text, shapes and stickers.

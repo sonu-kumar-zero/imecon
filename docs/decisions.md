@@ -64,3 +64,22 @@ These were small choices made while building Stage 1. None of them were asked ab
 | Shapes | Basic (rectangle, rounded rectangle, ellipse, triangle), fun (star, heart, speech bubble, cloud), and lines & arrows (solid or dashed). |
 | Stickers | A built-in sticker set, emoji, and the user's own PNG stickers. |
 | User stickers | Kept in an app-wide library, available in every book. A sticker is copied into a book when it's used there. |
+
+## 2026-12-04 — Stage 2 built: choices made during the build (for your review)
+
+None of these were asked about. Each is easy to change.
+
+| Area | What was done | Alternative |
+|---|---|---|
+| Bundled fonts | Nunito, Fredoka, Baloo 2, Patrick Hand, Caveat, Indie Flower, Pacifico, Lobster, Amatic SC, Playfair Display (all free OFL fonts) | A different set |
+| Emoji | Drawn with the computer's own emoji font (Segoe on Windows, Apple on Mac, Noto on Linux), so emoji look a little different on each system. A bundled emoji font was tried but drew nothing. | Ship emoji as pictures (e.g. Twemoji), identical everywhere |
+| Text size | In points (print size). The same text is the same printed size on any page size. | Size relative to the page |
+| Text box height | Grows and shrinks with the text. Corner handles resize the text; side handles change the width. | Fixed-height boxes |
+| Empty text | A text box left empty after typing is removed | Keep empty boxes |
+| Templates on other page shapes | Positions stretch to the new shape. Stickers keep their own shape; drawn shapes (heart, star…) stretch. | Keep shapes' proportions too |
+| Changing a page's layout | Photos **and text** already on the page move into the new layout's frames and text boxes, in order | Only photos move |
+| Templates screen preview | Square / Portrait / Landscape buttons, to see how a template fits each shape | — |
+| Starter templates | *Cover* now has a title; two new ones: *Title page* (text + stickers) and *Photo with caption* (13 in total) | — |
+| Deleting | Deleting a template or a library sticker doesn't change books that already used it | — |
+| New shortcuts | Ctrl+D duplicate, arrow keys nudge 1 mm (Shift = 10 mm), Enter edits the selected text | — |
+| Adding the same thing twice | The new one is placed slightly down-right so it isn't hidden behind the first | — |
