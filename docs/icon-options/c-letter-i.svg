@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2ec4b6"/>
+      <stop offset="1" stop-color="#6ec6ff"/>
+    </linearGradient>
+  </defs>
+  <rect x="24" y="24" width="464" height="464" rx="112" fill="url(#bg)"/>
+  <!-- page card behind -->
+  <g transform="rotate(-8 256 300)">
+    <path d="M150 170 H322 L362 210 V420 A16 16 0 0 1 346 436 H166 A16 16 0 0 1 150 420 V186 A16 16 0 0 1 166 170 Z" fill="#ffffff" opacity=".35"/>
+  </g>
+  <!-- the "i": a rounded stem and a star for the dot -->
+  <rect x="212" y="226" width="88" height="196" rx="44" fill="#ffffff"/>
+  <path d="M256 70 L280 122 L336 128 L294 166 L306 222 L256 194 L206 222 L218 166 L176 128 L232 122 Z" fill="#ffc94a" stroke="#ffffff" stroke-width="10" stroke-linejoin="round"/>
+  <!-- little heart on the stem -->
+  <path d="M256 352 C240 340 226 330 226 316 C226 306 233 299 242 299 C249 299 253 303 256 308 C259 303 263 299 270 299 C279 299 286 306 286 316 C286 330 272 340 256 352 Z" fill="#ff6b57"/>
+</svg>

@@ -59,6 +59,8 @@ function createWindow(): void {
     minHeight: 640,
     title: 'imecon',
     backgroundColor: '#fff8f0',
+    // macOS takes the icon from the app bundle; elsewhere the window needs it.
+    ...(process.platform === 'darwin' ? {} : { icon: join(app.getAppPath(), 'resources/icon.png') }),
     show: false,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
