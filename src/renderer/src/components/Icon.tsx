@@ -20,7 +20,18 @@ const PATHS = {
   front: 'M8 8h12v12H8zM4 4h12v4M4 4v12h4',
   back: 'M4 4h12v12H4zM8 16v4h12V8h-4',
   check: 'M5 12l5 5 9-10',
-  book: 'M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zM4 21V5'
+  book: 'M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zM4 21V5',
+  text: 'M5 6V4h14v2M12 4v16M9 20h6',
+  shapes: 'M3 21l5-9 5 9zM14 4h7v7h-7zM8.5 3.5a3.5 3.5 0 110 7 3.5 3.5 0 010-7',
+  sticker: 'M4 4h16v9l-7 7H4zM13 20v-7h7M8.5 9.5h.01M14.5 9.5h.01M8.5 13.5q2 2 4 0',
+  bold: 'M7 4h6a4 4 0 010 8H7zM7 12h7a4 4 0 010 8H7z',
+  italic: 'M14 4h-4M14 20h-4M15 4L9 20',
+  alignLeft: 'M4 6h16M4 10h10M4 14h16M4 18h10',
+  alignCenter: 'M4 6h16M7 10h10M4 14h16M7 18h10',
+  alignRight: 'M4 6h16M10 10h10M4 14h16M10 18h10',
+  chevronLeft: 'M15 18l-6-6 6-6',
+  templates: 'M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z',
+  duplicate: 'M9 9h11v11H9zM5 15H4V4h11v1'
 } as const
 
 export type IconName = keyof typeof PATHS

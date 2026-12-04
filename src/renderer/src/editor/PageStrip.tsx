@@ -1,14 +1,16 @@
 import { useState } from 'react'
 import { Icon } from '@/components/Icon'
 import { PageThumb } from '@/components/PageThumb'
-import { useBook } from '@/store/bookStore'
+import { useDoc, useDocApi } from '@/store/docStore'
+import { addPage } from '@/store/io'
 
 const PAGE_MIME = 'application/x-imecon-page'
 
 export function PageStrip(): React.JSX.Element {
-  const book = useBook((s) => s.book)!
-  const currentId = useBook((s) => s.currentPageId)
-  const { selectPage, addPage, duplicatePage, deletePage, movePage } = useBook.getState()
+  const api = useDocApi()
+  const book = useDoc((s) => s.book)!
+  const currentId = useDoc((s) => s.currentPageId)
+  const { selectPage, duplicatePage, deletePage, movePage } = api.getState()
   const [dropAt, setDropAt] = useState<number | null>(null)
 
   return (
@@ -51,7 +53,7 @@ export function PageStrip(): React.JSX.Element {
           </div>
         </div>
       ))}
-      <button className="strip-add" onClick={addPage} title="Add a page after this one">
+      <button className="strip-add" onClick={() => addPage(api)} title="Add a page after this one">
         <Icon name="plus" size={26} />
         <span>Add page</span>
       </button>

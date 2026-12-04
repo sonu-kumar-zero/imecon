@@ -1,6 +1,9 @@
 import { Icon } from '@/components/Icon'
-import { useBook } from '@/store/bookStore'
-import { goHome, saveBook } from '@/store/io'
+import { bookStore } from '@/store/docStore'
+import { goHome, openTemplatesScreen, saveBook } from '@/store/io'
+import { useStore } from 'zustand'
+
+const useBook = <T,>(sel: (s: ReturnType<typeof bookStore.getState>) => T): T => useStore(bookStore, sel)
 
 export function Toolbar(): React.JSX.Element {
   const title = useBook((s) => s.book?.title ?? '')
@@ -8,7 +11,7 @@ export function Toolbar(): React.JSX.Element {
   const canUndo = useBook((s) => s.past.length > 0)
   const canRedo = useBook((s) => s.future.length > 0)
   const filePath = useBook((s) => s.filePath)
-  const { setTitle, undo, redo } = useBook.getState()
+  const { setTitle, undo, redo } = bookStore.getState()
   const mod = window.imecon.platform === 'darwin' ? '⌘' : 'Ctrl+'
 
   return (
@@ -24,6 +27,9 @@ export function Toolbar(): React.JSX.Element {
       <div className="toolbar-spacer" />
       <button className="icon-btn" onClick={undo} disabled={!canUndo} title={`Undo (${mod}Z)`}><Icon name="undo" /></button>
       <button className="icon-btn" onClick={redo} disabled={!canRedo} title={`Redo (${mod}Shift+Z)`}><Icon name="redo" /></button>
+      <button className="btn ghost" onClick={() => openTemplatesScreen('editor')} title="Create and edit templates">
+        <Icon name="templates" /> Templates
+      </button>
       <button className="btn" onClick={() => saveBook(true)} title={`Save as a new file (${mod}Shift+S)`}>Save as…</button>
       <button className="btn primary" onClick={() => saveBook()} title={`Save (${mod}S)`}><Icon name="save" /> Save</button>
     </header>
