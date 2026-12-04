@@ -12,6 +12,17 @@
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json"
   },
   "dependencies": {
+    "@fontsource/amatic-sc": "^5.3.0",
+    "@fontsource/baloo-2": "^5.3.0",
+    "@fontsource/caveat": "^5.3.0",
+    "@fontsource/fredoka": "^5.3.0",
+    "@fontsource/indie-flower": "^5.3.0",
+    "@fontsource/lobster": "^5.3.0",
+    "@fontsource/noto-color-emoji": "^5.3.2",
+    "@fontsource/nunito": "^5.3.0",
+    "@fontsource/pacifico": "^5.3.0",
+    "@fontsource/patrick-hand": "^5.3.0",
+    "@fontsource/playfair-display": "^5.3.0",
     "jszip": "^3.10.2",
     "konva": "^10.13.0",
     "react": "^19.3.1",
