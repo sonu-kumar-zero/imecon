@@ -53,7 +53,7 @@ Status: **approved 2026-12-04** (see [decisions.md](decisions.md)).
 
 1. **Book editor** (done): new book with a page-size picker; image library (drag from the computer, import files, import a folder); drag images into frames; ~10 starter templates; page strip; pan/zoom/rotate/flip/filters/frame style; undo/redo; save/open.
 2. **Templates and content** (done): visual template editor, "save page as template", text boxes, shapes & stickers.
-3. **Output** (built, waiting for review): PDF export, PNG/JPG export, flipbook viewer with page-turn animation, installers for all three platforms.
+3. **Output** (done): PDF export, PNG/JPG export, flipbook viewer with page-turn animation, installers for all three platforms.
 
 ## Testing
 

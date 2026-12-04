@@ -1,6 +1,6 @@
 # Stage 2 — Templates, text, shapes and stickers
 
-Status: **built 2026-12-04, waiting for your review.**
+Status: **built and approved 2026-12-04.**
 
 ## What works
 

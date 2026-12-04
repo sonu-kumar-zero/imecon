@@ -121,3 +121,10 @@ None of these were asked about. Each is easy to change.
 | Code signing | None (Windows SmartScreen and macOS Gatekeeper will warn on first run) | Buy and add signing certificates |
 | Windows build | Built from WSL by the Windows copy of Node (no wine) | Install wine in WSL |
 | Runtime packages | Only `jszip` ships as a separate package; everything else is bundled into the app's code (installed app 7 MB plus Electron) | — |
+
+## 2026-12-04 — Stage 3 approved
+
+| Area | Decision |
+|---|---|
+| Stage 3 | Approved, including the build choices listed above. The homepage stays the placeholder `https://imecon.invalid`, with no license and no code signing, until you choose otherwise. |
+| Plan | All three planned stages are done. |

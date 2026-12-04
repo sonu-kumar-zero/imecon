@@ -1,6 +1,6 @@
 # Stage 3 — Export, flipbook viewer and installers
 
-Status: **built 2026-12-04, waiting for your review.**
+Status: **built and approved 2026-12-04.**
 
 ## What works
 
