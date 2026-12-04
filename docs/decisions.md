@@ -97,3 +97,27 @@ None of these were asked about. Each is easy to change.
 | Installers | Windows setup `.exe`, Windows portable `.exe`, Linux AppImage + `.deb`, macOS `.dmg` (configured; must be built on a Mac). |
 | `.imecon` files | Double-clicking a `.imecon` file opens it in imecon; the installers register the file type with its own icon. |
 | App icon | **A — Photo book** (chosen from three options in `docs/icon-options/`): coral-to-yellow tile with an open book, a photo on the left page, a heart and star on the right. |
+
+## 2026-12-04 — Stage 3 built: choices made during the build (for your review)
+
+None of these were asked about. Each is easy to change.
+
+| Area | What was done | Alternative |
+|---|---|---|
+| PDF pages | Each page is one picture (JPEG, 92% quality) at the chosen dpi, so it looks exactly like the editor. Text is not selectable in the PDF. | Real PDF text (selectable, sharper at any zoom, but fonts and effects would need to be redone for PDF) |
+| Bleed | 3 mm. Frames and rectangles touching an edge (within 0.5 mm, not rotated) are stretched into it; other things are not. The background colour always fills it. | 5 mm, or a user setting |
+| Crop marks | 5 mm long, 2 mm outside the bleed, 0.25 pt black | — |
+| Empty frames | Left out of PDFs, images and the viewer | Show them as light boxes |
+| Image names | `Book title - page 02.png`, into a folder you pick | Ask for each file |
+| Viewer start | Opens at the page you're on in the editor | Always open at the cover |
+| Viewer look | Dark background, so the pages stand out; no white page shown next to the cover | Light background |
+| Page sound | Made in code (a soft paper swish), on by default, the on/off choice is remembered | A recorded sound file |
+| Slideshow | 5 s per spread by default (3 / 5 / 8), stops at the last page | Loop back to the cover |
+| Installer type | Windows setup asks where to install (not one-click), installs for the current user | One-click install |
+| App ID | `app.imecon.desktop` | — |
+| Package author / maintainer | "imecon": your name and email are **not** in the packages | Your name / email |
+| Homepage | The .deb format requires one; set to the placeholder `https://imecon.invalid` | Your real website or repository |
+| License | None set (shows "unknown" in the .deb) | e.g. MIT, or proprietary |
+| Code signing | None (Windows SmartScreen and macOS Gatekeeper will warn on first run) | Buy and add signing certificates |
+| Windows build | Built from WSL by the Windows copy of Node (no wine) | Install wine in WSL |
+| Runtime packages | Only `jszip` ships as a separate package; everything else is bundled into the app's code (installed app 7 MB plus Electron) | — |

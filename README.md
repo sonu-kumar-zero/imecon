@@ -24,6 +24,10 @@ node node_modules/electron/install.js
 | `npm run build` | Build into `out/` |
 | `npm run preview` | Build, then run the built app |
 | `npm run typecheck` | Type-check all code |
+| `npm run dist:linux` | Linux AppImage and .deb, into `dist/` |
+| `npm run dist:win` | Windows installer and portable .exe (on Windows) |
+| `npm run dist:win-wsl` | The same Windows files, built from WSL |
+| `npm run dist:mac` | macOS .dmg (on a Mac) |
 
 ## Docs
 
@@ -31,3 +35,4 @@ node node_modules/electron/install.js
 - [docs/design.md](docs/design.md) is the overall design.
 - [docs/stage-1.md](docs/stage-1.md) covers what Stage 1 includes and where the code lives.
 - [docs/stage-2.md](docs/stage-2.md) covers templates, text, shapes and stickers.
+- [docs/stage-3.md](docs/stage-3.md) covers export, the flipbook viewer and the installers.
