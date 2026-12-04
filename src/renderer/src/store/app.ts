@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-export type Screen = 'home' | 'editor' | 'templates'
+export type Screen = 'home' | 'editor' | 'templates' | 'viewer'
 
 interface AppState {
   screen: Screen
