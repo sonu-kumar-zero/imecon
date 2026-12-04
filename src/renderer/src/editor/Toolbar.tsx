@@ -1,0 +1,31 @@
+import { Icon } from '@/components/Icon'
+import { useBook } from '@/store/bookStore'
+import { goHome, saveBook } from '@/store/io'
+
+export function Toolbar(): React.JSX.Element {
+  const title = useBook((s) => s.book?.title ?? '')
+  const dirty = useBook((s) => s.dirty)
+  const canUndo = useBook((s) => s.past.length > 0)
+  const canRedo = useBook((s) => s.future.length > 0)
+  const filePath = useBook((s) => s.filePath)
+  const { setTitle, undo, redo } = useBook.getState()
+  const mod = window.imecon.platform === 'darwin' ? '⌘' : 'Ctrl+'
+
+  return (
+    <header className="toolbar">
+      <button className="logo small" onClick={goHome} title="Back to My Books">
+        <span className="logo-mark"><Icon name="book" size={18} /></span>
+        imecon
+      </button>
+      <input className="title-input" value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Book title" maxLength={120} />
+      <span className={`save-state ${dirty ? 'unsaved' : ''}`} title={filePath ?? 'Not saved yet'}>
+        {dirty ? 'Unsaved changes' : 'Saved'}
+      </span>
+      <div className="toolbar-spacer" />
+      <button className="icon-btn" onClick={undo} disabled={!canUndo} title={`Undo (${mod}Z)`}><Icon name="undo" /></button>
+      <button className="icon-btn" onClick={redo} disabled={!canRedo} title={`Redo (${mod}Shift+Z)`}><Icon name="redo" /></button>
+      <button className="btn" onClick={() => saveBook(true)} title={`Save as a new file (${mod}Shift+S)`}>Save as…</button>
+      <button className="btn primary" onClick={() => saveBook()} title={`Save (${mod}S)`}><Icon name="save" /> Save</button>
+    </header>
+  )
+}
