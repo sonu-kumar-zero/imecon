@@ -43,4 +43,10 @@ These were small choices made while building Stage 1. None of them were asked ab
 | Page size | Fixed once the book is created | Allow changing it later |
 | Undo | Up to 100 steps; slider drags count as one step | — |
 | Photos | Copied into the book, so the book still works if the originals move | Link to the original files |
-| Version control | A git repository was created in the project (nothing committed yet) | — |
+| Version control | A git repository was created in the project | — |
+
+## 2026-12-04 — Version control
+
+| Area | Decision |
+|---|---|
+| Git | The project uses git. Work is committed step by step, one commit per logical piece of work. |
