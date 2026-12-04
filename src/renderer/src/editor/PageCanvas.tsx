@@ -1,11 +1,35 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Layer, Rect, Stage, Transformer } from 'react-konva'
 import type Konva from 'konva'
-import { useBook } from '@/store/bookStore'
-import { ASSET_MIME, droppedPaths, importFiles, isAssetDrag, isFileDrag } from '@/store/io'
-import { FrameNode } from './FrameNode'
+import type { PageElement, StickerSource } from '@shared/types'
+import { isLineKind } from '@/model/shapes'
+import { useDoc, useDocApi } from '@/store/docStore'
+import { addSticker, ASSET_MIME, droppedPaths, importFiles, isAssetDrag, isFileDrag, isStickerDrag, STICKER_MIME } from '@/store/io'
+import { useFontEpoch } from './nodes/common'
+import { FrameNode } from './nodes/FrameNode'
+import { ShapeNode } from './nodes/ShapeNode'
+import { StickerNode } from './nodes/StickerNode'
+import { TextNode } from './nodes/TextNode'
+import { TextEditor } from './TextEditor'
 
 const PAD = 40
+const ALL_ANCHORS = ['top-left', 'top-center', 'top-right', 'middle-left', 'middle-right', 'bottom-left', 'bottom-center', 'bottom-right']
+const CORNERS = ['top-left', 'top-right', 'bottom-left', 'bottom-right']
+
+/** Which resize handles an element gets, and whether corners keep its shape. */
+function handlesFor(el: PageElement | undefined): { anchors: string[]; keepRatio: boolean } {
+  if (!el) return { anchors: ALL_ANCHORS, keepRatio: false }
+  switch (el.type) {
+    case 'text':
+      return { anchors: [...CORNERS, 'middle-left', 'middle-right'], keepRatio: true }
+    case 'sticker':
+      return { anchors: CORNERS, keepRatio: true }
+    case 'shape':
+      return isLineKind(el.kind) ? { anchors: ['middle-left', 'middle-right'], keepRatio: false } : { anchors: ALL_ANCHORS, keepRatio: false }
+    default:
+      return { anchors: ALL_ANCHORS, keepRatio: false }
+  }
+}
 
 function useSize(ref: React.RefObject<HTMLElement | null>): { w: number; h: number } {
   const [size, setSize] = useState({ w: 0, h: 0 })
@@ -20,10 +44,13 @@ function useSize(ref: React.RefObject<HTMLElement | null>): { w: number; h: numb
 }
 
 export function PageCanvas(): React.JSX.Element | null {
-  const book = useBook((s) => s.book)
-  const pageId = useBook((s) => s.currentPageId)
-  const selectedId = useBook((s) => s.selectedId)
-  const cropId = useBook((s) => s.cropId)
+  const api = useDocApi()
+  const book = useDoc((s) => s.book)
+  const mode = useDoc((s) => s.mode)
+  const pageId = useDoc((s) => s.currentPageId)
+  const selectedId = useDoc((s) => s.selectedId)
+  const cropId = useDoc((s) => s.cropId)
+  const editingTextId = useDoc((s) => s.editingTextId)
   const wrapRef = useRef<HTMLDivElement>(null)
   const stageRef = useRef<Konva.Stage>(null)
   const trRef = useRef<Konva.Transformer>(null)
@@ -32,29 +59,43 @@ export function PageCanvas(): React.JSX.Element | null {
   const size = useSize(wrapRef)
 
   const page = book?.pages.find((p) => p.id === pageId)
+  const selected = page?.elements.find((e) => e.id === selectedId)
+  const editingText = page?.elements.find((e) => e.id === editingTextId && e.type === 'text')
   const wMm = book?.pageSize.widthMm ?? 1
   const hMm = book?.pageSize.heightMm ?? 1
   const pxPerMm = Math.max(0.1, Math.min((size.w - 2 * PAD) / wMm, (size.h - 2 * PAD) / hMm))
   const W = wMm * pxPerMm
   const H = hMm * pxPerMm
+  const handles = handlesFor(selected)
 
-  // Attach the resize/rotate handles to the selected frame.
+  // Attach the resize/rotate handles to the selected element.
   useEffect(() => {
     const tr = trRef.current
     const stage = stageRef.current
     if (!tr || !stage) return
-    const node = selectedId && !cropId ? stage.findOne((n: Konva.Node) => n.id() === selectedId) : undefined
+    const node = selectedId && !cropId && !editingTextId ? stage.findOne((n: Konva.Node) => n.id() === selectedId) : undefined
     tr.nodes(node ? [node] : [])
+    tr.forceUpdate()
     tr.getLayer()?.batchDraw()
-  }, [selectedId, cropId, page, W, H])
+  }, [selectedId, cropId, editingTextId, page, W, H])
+
+  // When web fonts finish loading, re-measure text and redraw.
+  useEffect(() => {
+    const onFonts = (): void => {
+      useFontEpoch.setState((s) => ({ n: s.n + 1 }))
+      api.getState().refitText()
+      stageRef.current?.batchDraw()
+    }
+    document.fonts.addEventListener('loadingdone', onFonts)
+    return () => document.fonts.removeEventListener('loadingdone', onFonts)
+  }, [api])
 
   /** Pointer position as a page fraction, plus the frame under it (if any). */
   function hitTest(e: React.DragEvent): { x: number; y: number; frameId: string | null } {
     const stage = stageRef.current!
     stage.setPointersPositions(e.nativeEvent)
     const pos = stage.getPointerPosition() ?? { x: W / 2, y: H / 2 }
-    const shape = stage.getIntersection(pos)
-    const frame = shape?.findAncestor('.frame')
+    const frame = stage.getIntersection(pos)?.findAncestor('.frame')
     return {
       x: Math.min(1, Math.max(0, pos.x / W)),
       y: Math.min(1, Math.max(0, pos.y / H)),
@@ -62,12 +103,15 @@ export function PageCanvas(): React.JSX.Element | null {
     }
   }
 
+  const acceptsPhotos = mode === 'book'
+
   function onDragOver(e: React.DragEvent): void {
-    if (!isAssetDrag(e) && !isFileDrag(e)) return
+    const photo = acceptsPhotos && (isAssetDrag(e) || isFileDrag(e))
+    if (!photo && !isStickerDrag(e)) return
     e.preventDefault()
     e.dataTransfer.dropEffect = 'copy'
     setDragging(true)
-    const id = hitTest(e).frameId
+    const id = photo ? hitTest(e).frameId : null
     if (id !== dropFrameId) setDropFrameId(id)
   }
 
@@ -83,23 +127,26 @@ export function PageCanvas(): React.JSX.Element | null {
     setDropFrameId(null)
     setDragging(false)
     const { x, y, frameId } = hitTest(e)
-    const store = useBook.getState()
+    if (isStickerDrag(e)) {
+      const { source, aspect } = JSON.parse(e.dataTransfer.getData(STICKER_MIME)) as { source: StickerSource; aspect: number }
+      await addSticker(api, source, aspect, { x, y })
+      return
+    }
+    if (!acceptsPhotos) return
     let assetIds: string[] = []
-    if (isAssetDrag(e)) {
-      assetIds = [e.dataTransfer.getData(ASSET_MIME)]
-    } else if (isFileDrag(e)) {
-      assetIds = (await importFiles(droppedPaths(e))).map((a) => a.id)
-    }
+    if (isAssetDrag(e)) assetIds = [e.dataTransfer.getData(ASSET_MIME)]
+    else if (isFileDrag(e)) assetIds = (await importFiles(droppedPaths(e))).map((a) => a.id)
     if (!assetIds.length) return
-    if (frameId) {
-      // The first photo fills the frame; any others just go into the library.
-      store.placeAsset(frameId, assetIds[0])
-    } else {
-      assetIds.forEach((id, i) => store.addFrameWithAsset(id, x + i * 0.04, y + i * 0.04))
-    }
+    const s = api.getState()
+    // The first photo fills the frame; any others just go into the library.
+    if (frameId) s.placeAsset(frameId, assetIds[0])
+    else assetIds.forEach((id, i) => s.addFrameWithAsset(id, x + i * 0.04, y + i * 0.04))
   }
 
   if (!book || !page) return null
+
+  // While adjusting a photo, draw its frame last so the full-photo preview is on top.
+  const ordered = cropId ? [...page.elements.filter((e) => e.id !== cropId), ...page.elements.filter((e) => e.id === cropId)] : page.elements
 
   return (
     <div
@@ -109,7 +156,7 @@ export function PageCanvas(): React.JSX.Element | null {
       onDragLeave={onDragLeave}
       onDrop={onDrop}
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget) useBook.getState().select(null)
+        if (e.target === e.currentTarget) api.getState().select(null)
       }}
     >
       {size.w > 0 && (
@@ -119,27 +166,31 @@ export function PageCanvas(): React.JSX.Element | null {
             width={W}
             height={H}
             onMouseDown={(e) => {
-              if (e.target === e.target.getStage() || e.target.name() === 'page-bg') useBook.getState().select(null)
+              if (e.target === e.target.getStage() || e.target.name() === 'page-bg') api.getState().select(null)
             }}
           >
             <Layer>
               <Rect name="page-bg" width={W} height={H} fill={page.background} />
-              {/* While adjusting a photo, draw its frame last so the full-photo preview is on top. */}
-              {[...page.elements.filter((e) => e.id !== cropId), ...page.elements.filter((e) => e.id === cropId)].map((el) => (
-                <FrameNode
-                  key={el.id}
-                  el={el}
-                  W={W}
-                  H={H}
-                  pxPerMm={pxPerMm}
-                  asset={el.image ? book.assets.find((a) => a.id === el.image!.assetId) : undefined}
-                  selected={el.id === selectedId}
-                  cropping={el.id === cropId}
-                  dropTarget={el.id === dropFrameId}
-                />
-              ))}
+              {ordered.map((el) => {
+                switch (el.type) {
+                  case 'frame':
+                    return (
+                      <FrameNode key={el.id} el={el} W={W} H={H} pxPerMm={pxPerMm}
+                        asset={el.image ? book.assets.find((a) => a.id === el.image!.assetId) : undefined}
+                        cropping={el.id === cropId} dropTarget={el.id === dropFrameId} />
+                    )
+                  case 'text':
+                    return <TextNode key={el.id} el={el} W={W} H={H} pxPerMm={pxPerMm} />
+                  case 'shape':
+                    return <ShapeNode key={el.id} el={el} W={W} H={H} pxPerMm={pxPerMm} />
+                  case 'sticker':
+                    return <StickerNode key={el.id} el={el} W={W} H={H} assets={book.assets} />
+                }
+              })}
               <Transformer
                 ref={trRef}
+                enabledAnchors={handles.anchors}
+                keepRatio={handles.keepRatio}
                 rotationSnaps={[0, 90, 180, 270]}
                 rotationSnapTolerance={4}
                 anchorSize={10}
@@ -148,10 +199,11 @@ export function PageCanvas(): React.JSX.Element | null {
                 borderStroke="#7c5cff"
                 borderStrokeWidth={2}
                 ignoreStroke
-                boundBoxFunc={(oldBox, newBox) => (Math.abs(newBox.width) < 20 || Math.abs(newBox.height) < 20 ? oldBox : newBox)}
+                boundBoxFunc={(oldBox, newBox) => (Math.abs(newBox.width) < 12 || Math.abs(newBox.height) < 4 ? oldBox : newBox)}
               />
             </Layer>
           </Stage>
+          {editingText?.type === 'text' && <TextEditor key={editingText.id} el={editingText} W={W} H={H} pxPerMm={pxPerMm} />}
         </div>
       )}
       {cropId && (
@@ -159,6 +211,7 @@ export function PageCanvas(): React.JSX.Element | null {
           Drag the photo to move it · scroll to zoom · <b>Esc</b> or double-click when done
         </div>
       )}
+      {editingTextId && <div className="canvas-hint">Type your text · click outside or press <b>Esc</b> when done</div>}
     </div>
   )
 }

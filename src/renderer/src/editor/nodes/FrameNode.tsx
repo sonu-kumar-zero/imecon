@@ -5,7 +5,8 @@ import type { Asset, FrameElement } from '@shared/types'
 import { assetUrl } from '@/model/factory'
 import { centerFromOffset, imageLayout, localScale } from '@/model/geometry'
 import { filteredSource, useImage } from '@/model/images'
-import { useBook } from '@/store/bookStore'
+import { useDoc, useDocApi } from '@/store/docStore'
+import { useBoxProps } from './common'
 
 interface Props {
   el: FrameElement
@@ -13,7 +14,6 @@ interface Props {
   H: number
   pxPerMm: number
   asset: Asset | undefined
-  selected: boolean
   cropping: boolean
   dropTarget: boolean
 }
@@ -46,8 +46,11 @@ function clipBounds(g: Konva.Group, w: number, h: number): void {
   }
 }
 
-export function FrameNode({ el, W, H, pxPerMm, asset, selected, cropping, dropTarget }: Props): React.JSX.Element {
-  const { select, setCrop, updateFrame, updateImage } = useBook.getState()
+export function FrameNode({ el, W, H, pxPerMm, asset, cropping, dropTarget }: Props): React.JSX.Element {
+  const api = useDocApi()
+  const { setCrop, updateImage } = api.getState()
+  const box = useBoxProps({ el, W, H, locked: cropping })
+  const isTemplate = useDoc((s) => s.mode === 'template')
   const fw = el.w * W
   const fh = el.h * H
   const r = el.style.radiusMm * pxPerMm
@@ -101,34 +104,13 @@ export function FrameNode({ el, W, H, pxPerMm, asset, selected, cropping, dropTa
     updateImage(el.id, { zoom: Math.min(MAX_ZOOM, Math.max(1, el.image.zoom * factor)) }, 'zoom')
   }
 
-  function onTransform(e: Konva.KonvaEventObject<Event>): void {
-    // Turn the transformer's scaling into a real size change, so photos re-fit instead of stretching.
-    const node = e.target
-    const w = Math.max(10, fw * node.scaleX())
-    const h = Math.max(10, fh * node.scaleY())
-    node.scale({ x: 1, y: 1 })
-    updateFrame(el.id, { x: node.x() / W, y: node.y() / H, w: w / W, h: h / H, rotation: node.rotation() }, 'transform')
-  }
-
   const fontSize = Math.max(10, Math.min(18, Math.min(fw, fh) * 0.09))
 
   return (
     <Group
-      id={el.id}
-      name="frame"
-      x={el.x * W}
-      y={el.y * H}
-      rotation={el.rotation}
-      draggable={!cropping}
-      onMouseDown={() => !selected && select(el.id)}
-      onTap={() => select(el.id)}
+      {...box}
       onDblClick={() => el.image && setCrop(cropping ? null : el.id)}
       onDblTap={() => el.image && setCrop(cropping ? null : el.id)}
-      onDragEnd={(e) => {
-        if (e.target !== e.currentTarget) return // the photo was panned, not the frame moved
-        updateFrame(el.id, { x: e.target.x() / W, y: e.target.y() / H })
-      }}
-      onTransform={onTransform}
       onWheel={onWheel}
     >
       {el.style.shadow && (
@@ -145,7 +127,7 @@ export function FrameNode({ el, W, H, pxPerMm, asset, selected, cropping, dropTa
         ) : (
           <>
             <Rect width={fw} height={fh} fill="#f3eefb" stroke="#c9b8f0" strokeWidth={2} dash={[8, 6]} />
-            <Text width={fw} height={fh} align="center" verticalAlign="middle" text={el.image ? 'Loading…' : '+\nDrop a photo'}
+            <Text width={fw} height={fh} align="center" verticalAlign="middle" text={el.image ? 'Loading…' : isTemplate ? 'Photo frame' : '+\nDrop a photo'}
               fontSize={fontSize} fontStyle="bold" fill="#9b87d6" lineHeight={1.3} listening={false} />
           </>
         )}
