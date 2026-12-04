@@ -96,4 +96,4 @@ None of these were asked about. Each is easy to change.
 | Viewer entry | A **Preview** button in the book editor's toolbar. |
 | Installers | Windows setup `.exe`, Windows portable `.exe`, Linux AppImage + `.deb`, macOS `.dmg` (configured; must be built on a Mac). |
 | `.imecon` files | Double-clicking a `.imecon` file opens it in imecon; the installers register the file type with its own icon. |
-| App icon | A new icon: Claude draws 2–3 options and the user picks one. |
+| App icon | **A — Photo book** (chosen from three options in `docs/icon-options/`): coral-to-yellow tile with an open book, a photo on the left page, a heart and star on the right. |
