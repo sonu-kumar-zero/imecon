@@ -50,3 +50,17 @@ These were small choices made while building Stage 1. None of them were asked ab
 | Area | Decision |
 |---|---|
 | Git | The project uses git. Work is committed step by step, one commit per logical piece of work. |
+
+## 2026-12-04 — Stage 1 approved, Stage 2 decisions
+
+| Area | Decision |
+|---|---|
+| Stage 1 | Approved, including the build choices listed above. |
+| Template editor | Its own **Templates** screen, opened from My Books and from the book editor. Create, edit, rename, duplicate and delete templates there. |
+| Built-in templates | Never change. Editing one and saving makes a copy in *My templates*. |
+| Template contents | Everything: photo frames, text boxes, shapes, stickers and a background colour. |
+| Text: fonts | A set of fonts bundled with the app, **and** the fonts installed on the user's computer. |
+| Text: styling | Basic (size, colour, bold, italic, alignment, line spacing) **and** fancy (outline, shadow, highlight behind the text). |
+| Shapes | Basic (rectangle, rounded rectangle, ellipse, triangle), fun (star, heart, speech bubble, cloud), and lines & arrows (solid or dashed). |
+| Stickers | A built-in sticker set, emoji, and the user's own PNG stickers. |
+| User stickers | Kept in an app-wide library, available in every book. A sticker is copied into a book when it's used there. |
