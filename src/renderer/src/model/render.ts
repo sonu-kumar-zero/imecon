@@ -1,20 +1,118 @@
-// Draw a page onto a plain 2D canvas. Used for the cover preview on save,
-// and in Stage 3 for PNG/JPG/PDF export. Mirrors the editor's Konva drawing.
-import type { Book, Page } from '@shared/types'
+// Draw a page onto a plain 2D canvas: covers, thumbnails, and (Stage 3) exports.
+// Frames mirror the editor's Konva drawing; text, shapes and stickers share draw.ts with it.
+import type { Asset, FrameElement, Page, PageSize, StickerElement } from '@shared/types'
+import { stickerUrl } from '@/store/library'
+import { drawShape, drawSticker, drawText } from './draw'
 import { assetUrl } from './factory'
+import { fontPx, fontString, loadFonts } from './fonts'
 import { imageLayout, localScale } from './geometry'
-import { cssFilter, loadImage } from './images'
+import { cssFilter, filteredSource, loadImage } from './images'
+
+export interface RenderDoc {
+  pageSize: PageSize
+  assets: Asset[]
+}
+
+export interface RenderOptions {
+  /** Use downscaled copies of photos no larger than this (fast thumbnails). Full size if unset. */
+  maxSource?: number
+  /** Draw empty frames as placeholders (true for previews; exports may hide them). */
+  placeholders?: boolean
+}
 
 function roundRect(ctx: CanvasRenderingContext2D, w: number, h: number, r: number): void {
   ctx.beginPath()
-  ctx.roundRect(0, 0, w, h, Math.min(r, w / 2, h / 2))
+  ctx.roundRect(0, 0, w, h, Math.max(0, Math.min(r, w / 2, h / 2)))
 }
 
-export async function renderPage(book: Book, page: Page, widthPx: number): Promise<HTMLCanvasElement> {
-  const { widthMm, heightMm } = book.pageSize
-  const W = Math.round(widthPx)
-  const H = Math.round((widthPx * heightMm) / widthMm)
+async function drawFrame(
+  ctx: CanvasRenderingContext2D,
+  doc: RenderDoc,
+  el: FrameElement,
+  fw: number,
+  fh: number,
+  pxPerMm: number,
+  opts: RenderOptions
+): Promise<void> {
+  const r = el.style.radiusMm * pxPerMm
+  if (el.style.shadow) {
+    ctx.save()
+    ctx.shadowColor = 'rgba(0,0,0,0.35)'
+    ctx.shadowBlur = 3 * pxPerMm
+    ctx.shadowOffsetY = 1.2 * pxPerMm
+    ctx.fillStyle = '#ffffff'
+    roundRect(ctx, fw, fh, r)
+    ctx.fill()
+    ctx.restore()
+  }
+
+  ctx.save()
+  roundRect(ctx, fw, fh, r)
+  ctx.clip()
+  const asset = el.image && doc.assets.find((a) => a.id === el.image!.assetId)
+  if (el.image && asset) {
+    try {
+      const img = await loadImage(assetUrl(asset))
+      const l = imageLayout(fw, fh, asset.width, asset.height, el.image)
+      const { sx, sy } = localScale(el.image)
+      ctx.translate(l.gx + l.dispW / 2, l.gy + l.dispH / 2)
+      ctx.rotate((el.image.rotation * Math.PI) / 180)
+      ctx.scale(sx, sy)
+      if (opts.maxSource) {
+        ctx.drawImage(filteredSource(img, el.image.filters, opts.maxSource), -l.drawW / 2, -l.drawH / 2, l.drawW, l.drawH)
+      } else {
+        ctx.filter = cssFilter(el.image.filters)
+        ctx.drawImage(img, -l.drawW / 2, -l.drawH / 2, l.drawW, l.drawH)
+      }
+    } catch {
+      ctx.fillStyle = '#eeeeee'
+      ctx.fillRect(0, 0, fw, fh)
+    }
+  } else if (opts.placeholders !== false) {
+    ctx.fillStyle = '#e4daf8'
+    ctx.fillRect(0, 0, fw, fh)
+  }
+  ctx.restore()
+
+  const bw = el.style.borderWidthMm * pxPerMm
+  if (bw > 0) {
+    ctx.strokeStyle = el.style.borderColor
+    ctx.lineWidth = bw
+    ctx.beginPath()
+    ctx.roundRect(bw / 2, bw / 2, fw - bw, fh - bw, Math.max(0, Math.min(r - bw / 2, fw / 2, fh / 2)))
+    ctx.stroke()
+  }
+}
+
+async function stickerImage(doc: RenderDoc, el: StickerElement): Promise<HTMLImageElement | null> {
+  const url = stickerUrl(el.source, doc.assets)
+  if (!url) return null
+  try {
+    return await loadImage(url)
+  } catch {
+    return null
+  }
+}
+
+export async function renderPage(
+  doc: RenderDoc,
+  page: Pick<Page, 'background' | 'elements'>,
+  widthPx: number,
+  opts: RenderOptions = {}
+): Promise<HTMLCanvasElement> {
+  const { widthMm, heightMm } = doc.pageSize
+  const W = Math.max(1, Math.round(widthPx))
+  const H = Math.max(1, Math.round((widthPx * heightMm) / widthMm))
   const pxPerMm = W / widthMm
+
+  // Make sure fonts are ready, or the first render shows fallback fonts.
+  await loadFonts(
+    page.elements.flatMap((e) => (e.type === 'text' ? [{ font: fontString(e.style, fontPx(e.style, pxPerMm)), text: e.text }] : []))
+  )
+  // Load all images before drawing so drawing happens in one go.
+  const stickers = new Map<string, HTMLImageElement | null>()
+  await Promise.all(page.elements.map(async (e) => e.type === 'sticker' && stickers.set(e.id, await stickerImage(doc, e))))
+
   const canvas = document.createElement('canvas')
   canvas.width = W
   canvas.height = H
@@ -23,57 +121,15 @@ export async function renderPage(book: Book, page: Page, widthPx: number): Promi
   ctx.fillRect(0, 0, W, H)
 
   for (const el of page.elements) {
-    if (el.type !== 'frame') continue
-    const fw = el.w * W
-    const fh = el.h * H
-    const r = el.style.radiusMm * pxPerMm
+    const w = el.w * W
+    const h = el.h * H
     ctx.save()
     ctx.translate(el.x * W, el.y * H)
     ctx.rotate((el.rotation * Math.PI) / 180)
-
-    if (el.style.shadow) {
-      ctx.save()
-      ctx.shadowColor = 'rgba(0,0,0,0.35)'
-      ctx.shadowBlur = 3 * pxPerMm
-      ctx.shadowOffsetY = 1.2 * pxPerMm
-      ctx.fillStyle = '#ffffff'
-      roundRect(ctx, fw, fh, r)
-      ctx.fill()
-      ctx.restore()
-    }
-
-    ctx.save()
-    roundRect(ctx, fw, fh, r)
-    ctx.clip()
-    const asset = el.image && book.assets.find((a) => a.id === el.image!.assetId)
-    if (el.image && asset) {
-      try {
-        const img = await loadImage(assetUrl(asset))
-        const l = imageLayout(fw, fh, asset.width, asset.height, el.image)
-        const { sx, sy } = localScale(el.image)
-        ctx.translate(l.gx + l.dispW / 2, l.gy + l.dispH / 2)
-        ctx.rotate((el.image.rotation * Math.PI) / 180)
-        ctx.scale(sx, sy)
-        ctx.filter = cssFilter(el.image.filters)
-        ctx.drawImage(img, -l.drawW / 2, -l.drawH / 2, l.drawW, l.drawH)
-      } catch {
-        ctx.fillStyle = '#eee'
-        ctx.fillRect(0, 0, fw, fh)
-      }
-    } else {
-      ctx.fillStyle = '#f3eefb'
-      ctx.fillRect(0, 0, fw, fh)
-    }
-    ctx.restore()
-
-    const bw = el.style.borderWidthMm * pxPerMm
-    if (bw > 0) {
-      ctx.strokeStyle = el.style.borderColor
-      ctx.lineWidth = bw
-      ctx.beginPath()
-      ctx.roundRect(bw / 2, bw / 2, fw - bw, fh - bw, Math.max(0, Math.min(r - bw / 2, fw / 2, fh / 2)))
-      ctx.stroke()
-    }
+    if (el.type === 'frame') await drawFrame(ctx, doc, el, w, h, pxPerMm, opts)
+    else if (el.type === 'text') drawText(ctx, el, w, pxPerMm)
+    else if (el.type === 'shape') drawShape(ctx, el, w, h, pxPerMm)
+    else if (el.type === 'sticker') drawSticker(ctx, el, w, h, stickers.get(el.id) ?? null)
     ctx.restore()
   }
   return canvas
