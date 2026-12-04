@@ -12,7 +12,17 @@ const api: ImeconApi = {
   importFolder: () => ipcRenderer.invoke('assets:import-folder'),
   pathForFile: (file) => webUtils.getPathForFile(file),
   setDirty: (dirty) => ipcRenderer.send('book:set-dirty', dirty),
-  confirmDiscard: () => ipcRenderer.invoke('book:confirm-discard')
+  confirmDiscard: () => ipcRenderer.invoke('book:confirm-discard'),
+
+  templatesList: () => ipcRenderer.invoke('templates:list'),
+  templateSave: (t) => ipcRenderer.invoke('templates:save', t),
+  templateDelete: (id) => ipcRenderer.invoke('templates:delete', id),
+
+  stickersList: () => ipcRenderer.invoke('stickers:list'),
+  stickersImport: (paths) => ipcRenderer.invoke('stickers:import', paths),
+  stickerDelete: (id) => ipcRenderer.invoke('stickers:delete', id),
+  stickersToBook: (ids) => ipcRenderer.invoke('stickers:to-book', ids),
+  bookImageToLibrary: (file, name) => ipcRenderer.invoke('stickers:from-book', file, name)
 }
 
 contextBridge.exposeInMainWorld('imecon', api)

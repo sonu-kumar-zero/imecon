@@ -1,10 +1,12 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu, net, protocol, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, net, protocol, session, shell } from 'electron'
 import { basename, join } from 'path'
 import { pathToFileURL } from 'url'
-import { BOOK_EXTENSION, IMAGE_EXTENSIONS, SaveRequest } from '@shared/types'
+import { BOOK_EXTENSION, IMAGE_EXTENSIONS, SaveRequest, STICKER_EXTENSIONS, Template } from '@shared/types'
 import * as ws from './workspace'
+import * as lib from './library'
 
-// imecon://img/<file> serves images from the open book's working folder.
+// imecon://img/<file> serves images from the open book's working folder;
+// imecon://sticker/<file> serves the app-wide sticker library.
 protocol.registerSchemesAsPrivileged([
   {
     scheme: 'imecon',
@@ -149,6 +151,27 @@ function registerIpc(): void {
     dirty = value
   })
 
+  ipcMain.handle('templates:list', () => lib.listTemplates())
+  ipcMain.handle('templates:save', (_e, t: Template) => lib.saveTemplate(t))
+  ipcMain.handle('templates:delete', (_e, id: string) => lib.deleteTemplate(id))
+
+  ipcMain.handle('stickers:list', () => lib.listStickers())
+  ipcMain.handle('stickers:import', async (_e, paths?: string[]) => {
+    if (!paths) {
+      const res = await dialog.showOpenDialog(win!, {
+        title: 'Add your own stickers (PNG with a transparent background)',
+        filters: [{ name: 'PNG images', extensions: STICKER_EXTENSIONS }],
+        properties: ['openFile', 'multiSelections']
+      })
+      if (res.canceled) return []
+      paths = res.filePaths
+    }
+    return lib.importStickers(paths)
+  })
+  ipcMain.handle('stickers:delete', (_e, id: string) => lib.deleteSticker(id))
+  ipcMain.handle('stickers:to-book', (_e, ids: string[]) => lib.stickersToBook(ids))
+  ipcMain.handle('stickers:from-book', (_e, file: string, name: string) => lib.bookImageToLibrary(file, name))
+
   ipcMain.handle('book:confirm-discard', async () => {
     if (!dirty) return true
     const res = await dialog.showMessageBox(win!, {
@@ -169,13 +192,17 @@ app.whenReady().then(async () => {
 
   protocol.handle('imecon', async (request) => {
     const url = new URL(request.url)
-    if (url.host !== 'img') return new Response('Not found', { status: 404 })
+    const dir = url.host === 'img' ? ws.imagesDir() : url.host === 'sticker' ? lib.stickersDir() : null
+    if (!dir) return new Response('Not found', { status: 404 })
     const file = basename(decodeURIComponent(url.pathname))
-    const res = await net.fetch(pathToFileURL(join(ws.imagesDir(), file)).toString())
+    const res = await net.fetch(pathToFileURL(join(dir, file)).toString())
     const headers = new Headers(res.headers)
     headers.set('Access-Control-Allow-Origin', '*')
     return new Response(res.body, { status: res.status, headers })
   })
+
+  // Let the font picker list the fonts installed on this computer.
+  session.defaultSession.setPermissionRequestHandler((_wc, permission, cb) => cb(permission === 'local-fonts'))
 
   if (process.platform !== 'darwin') Menu.setApplicationMenu(null)
   registerIpc()

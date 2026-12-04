@@ -17,6 +17,10 @@ export interface Asset {
   name: string
   width: number
   height: number
+  /** 'sticker' assets are copies of library stickers and are hidden from the photo library. */
+  kind?: 'photo' | 'sticker'
+  /** For sticker assets: the app-wide library sticker this was copied from. */
+  stickerId?: string
 }
 
 /** CSS-filter semantics so the editor, thumbnails and exports all match. */
@@ -51,21 +55,91 @@ export interface FrameStyle {
   shadow: boolean
 }
 
-export interface FrameElement {
+/** Position and size as fractions of the page; rotation in degrees around the top-left corner. */
+export interface Box {
   id: string
-  type: 'frame'
   x: number
   y: number
   w: number
   h: number
-  /** Rotation of the frame itself, in degrees. */
   rotation: number
+}
+
+export interface FrameElement extends Box {
+  type: 'frame'
   image: FrameImage | null
   style: FrameStyle
 }
 
-// Stage 2 adds text and shape elements to this union.
-export type PageElement = FrameElement
+export type TextAlign = 'left' | 'center' | 'right'
+
+export interface TextStyle {
+  fontFamily: string
+  fontSizePt: number
+  color: string
+  bold: boolean
+  italic: boolean
+  align: TextAlign
+  /** Multiple of the font size. */
+  lineHeight: number
+  outlineWidthMm: number
+  outlineColor: string
+  shadow: boolean
+  shadowColor: string
+  /** Colour behind the text box, or null for none. */
+  highlight: string | null
+}
+
+export interface TextElement extends Box {
+  type: 'text'
+  text: string
+  style: TextStyle
+}
+
+export type ShapeKind =
+  | 'rect'
+  | 'roundRect'
+  | 'ellipse'
+  | 'triangle'
+  | 'star'
+  | 'heart'
+  | 'bubble'
+  | 'cloud'
+  | 'line'
+  | 'arrow'
+  | 'doubleArrow'
+
+export interface ShapeStyle {
+  fill: string | null
+  stroke: string | null
+  strokeWidthMm: number
+  dashed: boolean
+  opacity: number
+}
+
+export interface ShapeElement extends Box {
+  type: 'shape'
+  kind: ShapeKind
+  style: ShapeStyle
+}
+
+export type StickerSource =
+  | { kind: 'builtin'; id: string }
+  | { kind: 'emoji'; char: string }
+  /** An image inside this book (a copied library sticker). Used in books. */
+  | { kind: 'asset'; assetId: string }
+  /** A sticker in the app-wide library. Used in templates. */
+  | { kind: 'library'; stickerId: string }
+
+export interface StickerElement extends Box {
+  type: 'sticker'
+  source: StickerSource
+  opacity: number
+  flipX: boolean
+}
+
+export type PageElement = FrameElement | TextElement | ShapeElement | StickerElement
+export type ElementType = PageElement['type']
 
 export interface Page {
   id: string
@@ -86,13 +160,30 @@ export interface Book {
   updatedAt: string
 }
 
-export type TemplateElement = Omit<FrameElement, 'id' | 'image'>
+/** Template elements are page elements whose frames are always empty. */
+export type TemplateElement = PageElement
 
 export interface Template {
   id: string
   name: string
   builtIn: boolean
+  /** Page background the template sets, if any. */
+  background?: string
   elements: TemplateElement[]
+  updatedAt?: string
+}
+
+/** A sticker in the app-wide library (stored in the app's data folder). */
+export interface LibrarySticker {
+  id: string
+  file: string
+  name: string
+  width: number
+  height: number
+}
+
+export interface SystemFont {
+  family: string
 }
 
 export interface RecentBook {
@@ -135,7 +226,21 @@ export interface ImeconApi {
   pathForFile(file: File): string
   setDirty(dirty: boolean): void
   confirmDiscard(): Promise<boolean>
+
+  templatesList(): Promise<Template[]>
+  templateSave(t: Template): Promise<void>
+  templateDelete(id: string): Promise<void>
+
+  stickersList(): Promise<LibrarySticker[]>
+  /** Import PNG stickers from a file dialog, or from the given paths. */
+  stickersImport(paths?: string[]): Promise<LibrarySticker[]>
+  stickerDelete(id: string): Promise<void>
+  /** Copy library stickers into the open book's images; returns the new file name for each. */
+  stickersToBook(ids: string[]): Promise<Record<string, string>>
+  /** Copy a book image into the library (used by "save page as template"). */
+  bookImageToLibrary(file: string, name: string): Promise<LibrarySticker | null>
 }
 
 export const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'avif']
+export const STICKER_EXTENSIONS = ['png']
 export const BOOK_EXTENSION = 'imecon'
