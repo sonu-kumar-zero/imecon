@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { RecentBook } from '@shared/types'
 import { Icon } from '@/components/Icon'
-import { openBook } from '@/store/io'
+import { openBook, openTemplatesScreen } from '@/store/io'
 import { NewBookDialog } from './NewBookDialog'
 
 function fileName(path: string): string {
@@ -37,9 +37,14 @@ export function Home(): React.JSX.Element {
       <main className="home-main">
         <div className="home-title-row">
           <h1>My Books</h1>
-          <button className="btn" onClick={() => openBook()}>
-            <Icon name="open" /> Open a book…
-          </button>
+          <div className="button-row">
+            <button className="btn" onClick={() => openTemplatesScreen('home')}>
+              <Icon name="templates" /> Templates
+            </button>
+            <button className="btn" onClick={() => openBook()}>
+              <Icon name="open" /> Open a book…
+            </button>
+          </div>
         </div>
 
         <div className="book-grid">
