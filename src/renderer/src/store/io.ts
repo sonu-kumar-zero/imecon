@@ -4,6 +4,7 @@ import type { Asset, Book, ImportedFile, LibrarySticker, PageElement, PageSize, 
 import { assetUrl, newBook, newSticker, presetSize, uid } from '@/model/factory'
 import { measureImage } from '@/model/images'
 import { renderPage } from '@/model/render'
+import { exportImages, exportPdf, safeName, type ImageOptions, type PdfOptions, type Progress } from '@/model/export'
 import { DEFAULT_FIRST_TEMPLATE, DEFAULT_PAGE_TEMPLATE } from '@/model/templates'
 import { useApp } from './app'
 import { bookStore, templateStore, type DocStore } from './docStore'
@@ -304,4 +305,30 @@ export async function deleteTemplate(id: string): Promise<void> {
   await useLibrary.getState().refresh()
   templateStore.setState({ dirty: false })
   editTemplate(STARTER_FIRST())
+}
+
+// ---------- export ----------
+
+/** Export the open book as a PDF. Returns the saved path, or null if cancelled. */
+export async function exportBookPdf(opts: PdfOptions, onProgress: Progress): Promise<string | null> {
+  const b = book().book
+  if (!b) return null
+  const path = await api.exportChoosePdf(safeName(b.title))
+  if (!path) return null
+  const bytes = await exportPdf(b, opts, onProgress)
+  return api.exportWrite(path, bytes)
+}
+
+/** Export pages as images into a folder. Returns the folder's first file, or null if cancelled. */
+export async function exportBookImages(opts: ImageOptions, onProgress: Progress): Promise<string | null> {
+  const b = book().book
+  if (!b) return null
+  const folder = await api.exportChooseFolder()
+  if (!folder) return null
+  let first: string | null = null
+  await exportImages(b, opts, async (f) => {
+    const written = await api.exportWrite(f.name, f.bytes, folder)
+    first ??= written
+  }, onProgress)
+  return first
 }

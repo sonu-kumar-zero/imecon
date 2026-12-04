@@ -1,6 +1,6 @@
 // Draw a page onto a plain 2D canvas: covers, thumbnails, and (Stage 3) exports.
 // Frames mirror the editor's Konva drawing; text, shapes and stickers share draw.ts with it.
-import type { Asset, FrameElement, Page, PageSize, StickerElement } from '@shared/types'
+import type { Asset, FrameElement, Page, PageElement, PageSize, StickerElement } from '@shared/types'
 import { stickerUrl } from '@/store/library'
 import { drawShape, drawSticker, drawText } from './draw'
 import { assetUrl } from './factory'
@@ -18,6 +18,40 @@ export interface RenderOptions {
   maxSource?: number
   /** Draw empty frames as placeholders (true for previews; exports may hide them). */
   placeholders?: boolean
+  /**
+   * Extra area around the page for printing, in mm. The canvas grows by this much on every
+   * side, and frames and rectangles that touch the page edge are extended into it, so no
+   * white edge shows after the printer trims the page.
+   */
+  bleedMm?: number
+}
+
+const EDGE_MM = 0.5
+
+/** The element's box in px, extended into the bleed where it touches the page edge. */
+function bleedBox(
+  el: PageElement,
+  W: number,
+  H: number,
+  pxPerMm: number,
+  bleed: number
+): { x: number; y: number; w: number; h: number } {
+  const box = { x: el.x * W, y: el.y * H, w: el.w * W, h: el.h * H }
+  const extendable = el.type === 'frame' || (el.type === 'shape' && (el.kind === 'rect' || el.kind === 'roundRect'))
+  if (!bleed || !extendable || Math.abs(el.rotation % 360) > 0.01) return box
+  const b = bleed * pxPerMm
+  const e = EDGE_MM * pxPerMm
+  if (box.x <= e) {
+    box.w += box.x + b
+    box.x = -b
+  }
+  if (box.y <= e) {
+    box.h += box.y + b
+    box.y = -b
+  }
+  if (box.x + box.w >= W - e) box.w = W + b - box.x
+  if (box.y + box.h >= H - e) box.h = H + b - box.y
+  return box
 }
 
 function roundRect(ctx: CanvasRenderingContext2D, w: number, h: number, r: number): void {
@@ -94,6 +128,7 @@ async function stickerImage(doc: RenderDoc, el: StickerElement): Promise<HTMLIma
   }
 }
 
+/** Draw a page. widthPx is the trimmed page width; bleed (if any) is added around it. */
 export async function renderPage(
   doc: RenderDoc,
   page: Pick<Page, 'background' | 'elements'>,
@@ -113,18 +148,20 @@ export async function renderPage(
   const stickers = new Map<string, HTMLImageElement | null>()
   await Promise.all(page.elements.map(async (e) => e.type === 'sticker' && stickers.set(e.id, await stickerImage(doc, e))))
 
+  const bleed = opts.bleedMm ?? 0
+  const B = Math.round(bleed * pxPerMm)
   const canvas = document.createElement('canvas')
-  canvas.width = W
-  canvas.height = H
+  canvas.width = W + 2 * B
+  canvas.height = H + 2 * B
   const ctx = canvas.getContext('2d')!
   ctx.fillStyle = page.background
-  ctx.fillRect(0, 0, W, H)
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+  ctx.translate(B, B)
 
   for (const el of page.elements) {
-    const w = el.w * W
-    const h = el.h * H
+    const { x, y, w, h } = bleedBox(el, W, H, pxPerMm, bleed)
     ctx.save()
-    ctx.translate(el.x * W, el.y * H)
+    ctx.translate(x, y)
     ctx.rotate((el.rotation * Math.PI) / 180)
     if (el.type === 'frame') await drawFrame(ctx, doc, el, w, h, pxPerMm, opts)
     else if (el.type === 'text') drawText(ctx, el, w, pxPerMm)
