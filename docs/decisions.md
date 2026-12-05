@@ -128,3 +128,18 @@ None of these were asked about. Each is easy to change.
 |---|---|
 | Stage 3 | Approved, including the build choices listed above. The homepage stays the placeholder `https://imecon.invalid`, with no license and no code signing, until you choose otherwise. |
 | Plan | All three planned stages are done. |
+
+## 2026-12-04 — Ready-made books (prebuilt photo books)
+
+Whole designed books (cover, page layouts, text, stickers, backgrounds) that a user starts from and fills with their own photos. These are meant to become the product's main selling point: new ones will be made and given away or sold.
+
+| Area | Decision |
+|---|---|
+| Filling photos | The book opens with **empty frames**; the user drags their photos into them as usual. |
+| Getting books | A set of **free books ships inside the app**, and books can also come as a **pack file** (`.imeconbook`) that is imported (Import button or double-click). Pack files are what will later be given away or sold online. No store or payments yet. |
+| Making books | **Designed in the app**: make a normal book, then **Publish as ready-made book…** exports a pack file. Photos in its frames are used only for the preview pictures. |
+| Previews | Cards and the preview window show the pages **filled with sample photos**, so the book looks finished. The bundled books use generated illustrated placeholder pictures (no stock-photo licensing). |
+| Starter set | **Birthday**, **Travel / Vacation**, **Baby's first year**, **Christmas / Holidays**. |
+| Page size | A book opens at the size it was designed for; the start dialog lets the user rename it and pick another size (layouts stretch to fit). |
+| On Home | A **"Start from a ready-made book"** row above My Books; **See all** opens a gallery with categories and a page-by-page preview. |
+| Protection | **Light**: a book started from a pack can't be published as a new pack, and the pack's sample photos are never copied into user books. Easy to get around for a determined person; real licensing comes with the store. |
