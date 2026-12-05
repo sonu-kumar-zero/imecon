@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { useStore } from 'zustand'
 import { useApp } from '@/store/app'
 import { ExportDialog } from './ExportDialog'
+import { PublishDialog } from './PublishDialog'
 
 const useBook = <T,>(sel: (s: ReturnType<typeof bookStore.getState>) => T): T => useStore(bookStore, sel)
 
@@ -16,6 +17,7 @@ export function Toolbar(): React.JSX.Element {
   const filePath = useBook((s) => s.filePath)
   const { setTitle, undo, redo } = bookStore.getState()
   const [exporting, setExporting] = useState(false)
+  const [publishing, setPublishing] = useState(false)
   const mod = window.imecon.platform === 'darwin' ? '⌘' : 'Ctrl+'
 
   return (
@@ -40,9 +42,13 @@ export function Toolbar(): React.JSX.Element {
       <button className="btn ghost" onClick={() => setExporting(true)} title="Export as PDF or images">
         <Icon name="export" /> Export
       </button>
+      <button className="btn ghost" onClick={() => setPublishing(true)} title="Make a ready-made book others can start from">
+        <Icon name="book" /> Publish
+      </button>
       <button className="btn" onClick={() => saveBook(true)} title={`Save as a new file (${mod}Shift+S)`}>Save as…</button>
       <button className="btn primary" onClick={() => saveBook()} title={`Save (${mod}S)`}><Icon name="save" /> Save</button>
       {exporting && <ExportDialog onClose={() => setExporting(false)} />}
+      {publishing && <PublishDialog onClose={() => setPublishing(false)} />}
     </header>
   )
 }
