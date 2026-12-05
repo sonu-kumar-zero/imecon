@@ -5,19 +5,24 @@ import { Home } from './screens/Home'
 import { TemplatesScreen } from './screens/TemplatesScreen'
 import { Editor } from './editor/Editor'
 import { Viewer } from './screens/Viewer'
-import { openBook } from './store/io'
+import { Gallery } from './screens/Gallery'
+import { PackDialog } from './screens/PackDialog'
+import { openPath } from './store/packs'
 
 export function App(): React.JSX.Element {
   const screen = useApp((s) => s.screen)
   useEffect(() => {
     useLibrary.getState().refresh()
-    // A book double-clicked in the file manager, at startup or while running.
+    // A book (or ready-made book) double-clicked in the file manager, at startup or while running.
     window.imecon.takeStartupFile().then((path) => {
-      if (path) openBook(path)
+      if (path) openPath(path)
     })
-    return window.imecon.onOpenFile((path) => openBook(path))
+    return window.imecon.onOpenFile((path) => openPath(path))
   }, [])
-  if (screen === 'viewer') return <Viewer />
-  if (screen === 'templates') return <TemplatesScreen />
-  return screen === 'home' ? <Home /> : <Editor />
+  return (
+    <>
+      {screen === 'viewer' ? <Viewer /> : screen === 'templates' ? <TemplatesScreen /> : screen === 'gallery' ? <Gallery /> : screen === 'home' ? <Home /> : <Editor />}
+      <PackDialog />
+    </>
+  )
 }

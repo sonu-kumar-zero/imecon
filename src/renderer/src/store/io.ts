@@ -16,7 +16,7 @@ const book = (): DocStore => bookStore.getState()
 // ---------- books ----------
 
 /** Ask before throwing away unsaved work. */
-async function canLeaveBook(): Promise<boolean> {
+export async function canLeaveBook(): Promise<boolean> {
   return !book().dirty || api.confirmDiscard()
 }
 

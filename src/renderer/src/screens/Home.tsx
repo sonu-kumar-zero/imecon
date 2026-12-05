@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react'
 import type { RecentBook } from '@shared/types'
 import { Icon } from '@/components/Icon'
+import { PackCard } from '@/components/PackCard'
+import { useApp } from '@/store/app'
 import { openBook, openTemplatesScreen } from '@/store/io'
+import { showPack, usePacks } from '@/store/packs'
 import { NewBookDialog } from './NewBookDialog'
 
 function fileName(path: string): string {
@@ -11,11 +14,15 @@ function fileName(path: string): string {
 export function Home(): React.JSX.Element {
   const [recent, setRecent] = useState<RecentBook[] | null>(null)
   const [creating, setCreating] = useState(false)
+  const packs = usePacks((s) => s.packs)
 
   const refresh = (): void => {
     window.imecon.recentList().then(setRecent)
   }
   useEffect(refresh, [])
+  useEffect(() => {
+    usePacks.getState().refresh()
+  }, [])
 
   const remove = async (path: string): Promise<void> => {
     await window.imecon.recentRemove(path)
@@ -35,6 +42,20 @@ export function Home(): React.JSX.Element {
       </header>
 
       <main className="home-main">
+        {packs.length > 0 && (
+          <section className="pack-row-section">
+            <div className="home-title-row">
+              <h1>Start from a ready-made book</h1>
+              <button className="btn" onClick={() => useApp.getState().go('gallery')}>
+                See all ({packs.length}) <Icon name="chevronRight" />
+              </button>
+            </div>
+            <div className="pack-row">
+              {packs.slice(0, 10).map((p) => <PackCard key={p.id} pack={p} onOpen={() => showPack(p.id)} />)}
+            </div>
+          </section>
+        )}
+
         <div className="home-title-row">
           <h1>My Books</h1>
           <div className="button-row">
