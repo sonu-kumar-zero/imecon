@@ -143,3 +143,22 @@ Whole designed books (cover, page layouts, text, stickers, backgrounds) that a u
 | Page size | A book opens at the size it was designed for; the start dialog lets the user rename it and pick another size (layouts stretch to fit). |
 | On Home | A **"Start from a ready-made book"** row above My Books; **See all** opens a gallery with categories and a page-by-page preview. |
 | Protection | **Light**: a book started from a pack can't be published as a new pack, and the pack's sample photos are never copied into user books. Easy to get around for a determined person; real licensing comes with the store. |
+
+## 2026-12-04 — Ready-made books built: choices made during the build (for your review)
+
+None of these were asked about. Each is easy to change.
+
+| Area | What was done | Alternative |
+|---|---|---|
+| Book sizes | Birthday and Christmas square, Travel A4 landscape, Baby's first year A4 portrait; 10 pages each | Other sizes, more pages |
+| Sample text | Example names and places the user types over: "Mia turns 7", "Italy · July 2026", "The Smith family · 2026", "Rome / Florence / Venice" | Neutral wording like "Your name here" |
+| New stickers | Confetti, Snowflake, Christmas tree, Bauble, Candy cane, Snowman, Map pin, Suitcase, Palm tree, Baby rattle, Baby feet, added to the Stickers tab for everyone. The Cloud sticker's stray black shape was fixed. | Keep them for the bundled books only |
+| Categories | Fixed list: Birthday, Travel, Baby, Holidays, Wedding, Family, Pets, School, Other | Free text |
+| Price label | Free text shown on the card (default "Free"); nothing is charged | — |
+| Publish button | In the editor toolbar, next to Export | In a menu |
+| After publishing | The pack is also added to your own ready-made books | Only save the file |
+| Updating | Publishing the same book again updates the same pack by default (a tick box) | Always a new pack |
+| "Made by" | Remembered for the next publish | — |
+| Previews | JPEG, 1100 px on the long side, empty frames shown as placeholders | Bigger or smaller |
+| Bundled vs imported | An imported pack with the same id as a bundled one replaces it in the list (so updates work); bundled books can't be removed | — |
+| Home row | Shows up to 10; bundled books first, then yours, by name | Newest first |
