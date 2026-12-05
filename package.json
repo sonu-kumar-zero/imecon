@@ -70,6 +70,13 @@
         "description": "imecon picture book",
         "mimeType": "application/x-imecon",
         "role": "Editor"
+      },
+      {
+        "ext": "imeconbook",
+        "name": "imecon ready-made book",
+        "description": "imecon ready-made book",
+        "mimeType": "application/x-imecon-book-pack",
+        "role": "Viewer"
       }
     ],
     "win": {
