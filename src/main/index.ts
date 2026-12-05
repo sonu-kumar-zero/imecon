@@ -2,9 +2,10 @@ import { app, BrowserWindow, dialog, ipcMain, Menu, net, protocol, session, shel
 import { existsSync, promises as fs } from 'fs'
 import { basename, join } from 'path'
 import { pathToFileURL } from 'url'
-import { BOOK_EXTENSION, IMAGE_EXTENSIONS, SaveRequest, STICKER_EXTENSIONS, Template } from '@shared/types'
+import { BOOK_EXTENSION, IMAGE_EXTENSIONS, PACK_EXTENSION, PublishRequest, SaveRequest, STICKER_EXTENSIONS, Template } from '@shared/types'
 import * as ws from './workspace'
 import * as lib from './library'
+import * as packs from './packs'
 
 // imecon://img/<file> serves images from the open book's working folder;
 // imecon://sticker/<file> serves the app-wide sticker library.
@@ -18,9 +19,11 @@ protocol.registerSchemesAsPrivileged([
 let win: BrowserWindow | null = null
 let dirty = false
 
-/** The .imecon file named on a command line (double-clicking a book passes its path). */
+const OPENABLE = [`.${BOOK_EXTENSION}`, `.${PACK_EXTENSION}`]
+
+/** The .imecon or .imeconbook file named on a command line (double-clicking one passes its path). */
 function bookArg(argv: string[]): string | null {
-  return argv.slice(1).find((a) => a.toLowerCase().endsWith(`.${BOOK_EXTENSION}`) && existsSync(a)) ?? null
+  return argv.slice(1).find((a) => OPENABLE.some((ext) => a.toLowerCase().endsWith(ext)) && existsSync(a)) ?? null
 }
 
 /** A book to open once the window is ready to ask for it. */
@@ -219,6 +222,73 @@ function registerIpc(): void {
     return target
   })
   ipcMain.on('export:show', (_e, path: string) => shell.showItemInFolder(path))
+
+  const packFilter = { name: 'imecon ready-made book', extensions: [PACK_EXTENSION] }
+  const showError = (message: string, err: unknown): void => {
+    dialog.showMessageBox(win!, { type: 'error', message, detail: err instanceof Error ? err.message : String(err) })
+  }
+
+  ipcMain.handle('packs:list', () => packs.listPacks())
+  ipcMain.handle('packs:previews', (_e, id: string) => packs.packPreviews(id))
+  ipcMain.handle('packs:remove', (_e, id: string) => packs.removePack(id))
+  ipcMain.handle('packs:start', async (_e, id: string) => {
+    try {
+      return await packs.startPack(id)
+    } catch (err) {
+      showError('Could not open this ready-made book', err)
+      return null
+    }
+  })
+  ipcMain.handle('packs:import', async (_e, paths?: string[]) => {
+    if (!paths) {
+      const res = await dialog.showOpenDialog(win!, {
+        title: 'Import ready-made books',
+        filters: [packFilter],
+        properties: ['openFile', 'multiSelections']
+      })
+      if (res.canceled) return []
+      paths = res.filePaths
+    }
+    try {
+      return await packs.importPacks(paths)
+    } catch (err) {
+      showError('Could not import the ready-made book', err)
+      return []
+    }
+  })
+  ipcMain.handle('packs:publish', async (_e, req: PublishRequest) => {
+    let path = req.path
+    const toLibrary = !path
+    if (!path) {
+      const res = await dialog.showSaveDialog(win!, {
+        title: 'Publish ready-made book',
+        defaultPath: `${req.meta.name || 'Ready-made book'}.${PACK_EXTENSION}`,
+        filters: [packFilter]
+      })
+      if (res.canceled || !res.filePath) return null
+      path = res.filePath.endsWith(`.${PACK_EXTENSION}`) ? res.filePath : `${res.filePath}.${PACK_EXTENSION}`
+    } else if (app.isPackaged) {
+      return null
+    }
+    try {
+      await packs.writePack(req, path, toLibrary)
+      return path
+    } catch (err) {
+      showError('Could not publish the ready-made book', err)
+      return null
+    }
+  })
+
+  // Developer pack builder (npm run build:packs): renders the bundled books, then quits.
+  ipcMain.handle('dev:pack-build-dir', () => (!app.isPackaged && process.env['IMECON_BUILD_PACKS']) || null)
+  ipcMain.handle('dev:write-image', async (_e, name: string, bytes: Uint8Array) => {
+    if (app.isPackaged) throw new Error('not available')
+    await fs.writeFile(join(ws.imagesDir(), basename(name)), bytes)
+    return basename(name)
+  })
+  ipcMain.on('dev:quit', () => {
+    if (!app.isPackaged) app.exit(0)
+  })
 
   ipcMain.handle('app:startup-file', () => {
     const f = startupFile

@@ -158,6 +158,10 @@ export interface Book {
   assets: Asset[]
   createdAt: string
   updatedAt: string
+  /** Set on books started from a ready-made book. Such books can't be published as a new pack. */
+  fromPack?: { id: string; name: string }
+  /** The pack this book was last published as, so publishing again updates that pack. */
+  publishedPackId?: string
 }
 
 /** Template elements are page elements whose frames are always empty. */
@@ -213,6 +217,48 @@ export interface SaveRequest {
   saveAs: boolean
 }
 
+// ---------- Ready-made books (packs) ----------
+// A pack file (.imeconbook) is a zip with:
+//   pack.json   PackMeta
+//   book.json   the design: a Book whose frames are all empty
+//   images/     decoration images the design uses (stickers), never photos
+//   previews/   01.jpg, 02.jpg… each page drawn with sample photos
+
+export const PACK_CATEGORIES = ['Birthday', 'Travel', 'Baby', 'Holidays', 'Wedding', 'Family', 'Pets', 'School', 'Other'] as const
+
+export interface PackMeta {
+  format: 1
+  id: string
+  name: string
+  category: string
+  description: string
+  author: string
+  /** Shown on the card, e.g. "Free". Payments come later. */
+  priceLabel: string
+  pageSize: PageSize
+  pageCount: number
+  /** Number of photo frames in the book. */
+  photoCount: number
+  updatedAt: string
+}
+
+export interface PackInfo extends PackMeta {
+  /** bundled = ships with the app; imported = added by the user (or published by them). */
+  source: 'bundled' | 'imported'
+  /** Small JPEG data URL of the first preview page. */
+  cover: string
+}
+
+export interface PublishRequest {
+  meta: PackMeta
+  /** The design, frames already emptied; its assets are copied from the open book's images. */
+  book: Book
+  /** JPEG data URLs, one per page. */
+  previews: string[]
+  /** Write here without asking (used by the developer pack builder). */
+  path?: string
+}
+
 /** API exposed to the renderer as window.imecon by the preload script. */
 export interface ImeconApi {
   platform: string
@@ -248,12 +294,29 @@ export interface ImeconApi {
   exportWrite(path: string, bytes: Uint8Array, folder?: string): Promise<string>
   showInFolder(path: string): void
 
-  /** A .imecon file the app was started with (double-clicked), once. */
+  packsList(): Promise<PackInfo[]>
+  /** Preview pictures of every page (JPEG data URLs). */
+  packPreviews(id: string): Promise<string[]>
+  /** Import pack files from a file dialog, or from the given paths. */
+  packImport(paths?: string[]): Promise<PackInfo[]>
+  packRemove(id: string): Promise<void>
+  /** Start a new working folder with the pack's design images; returns its design. */
+  packStart(id: string): Promise<Book | null>
+  /** Write a pack file (asks where unless req.path is set) and add it to the user's books. */
+  packPublish(req: PublishRequest): Promise<string | null>
+
+  /** Developer tools, only in development builds. */
+  devPackBuildDir(): Promise<string | null>
+  devWriteImage(name: string, bytes: Uint8Array): Promise<string>
+  devQuit(): void
+
+  /** A .imecon or .imeconbook file the app was started with (double-clicked), once. */
   takeStartupFile(): Promise<string | null>
-  /** Called when a .imecon file is opened while the app is running. Returns an unsubscribe function. */
+  /** Called when a .imecon or .imeconbook file is opened while the app is running. Returns an unsubscribe function. */
   onOpenFile(cb: (path: string) => void): () => void
 }
 
 export const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'avif']
 export const STICKER_EXTENSIONS = ['png']
 export const BOOK_EXTENSION = 'imecon'
+export const PACK_EXTENSION = 'imeconbook'

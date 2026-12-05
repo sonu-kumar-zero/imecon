@@ -29,6 +29,17 @@ const api: ImeconApi = {
   exportWrite: (path, bytes, folder) => ipcRenderer.invoke('export:write', path, bytes, folder),
   showInFolder: (path) => ipcRenderer.send('export:show', path),
 
+  packsList: () => ipcRenderer.invoke('packs:list'),
+  packPreviews: (id) => ipcRenderer.invoke('packs:previews', id),
+  packImport: (paths) => ipcRenderer.invoke('packs:import', paths),
+  packRemove: (id) => ipcRenderer.invoke('packs:remove', id),
+  packStart: (id) => ipcRenderer.invoke('packs:start', id),
+  packPublish: (req) => ipcRenderer.invoke('packs:publish', req),
+
+  devPackBuildDir: () => ipcRenderer.invoke('dev:pack-build-dir'),
+  devWriteImage: (name, bytes) => ipcRenderer.invoke('dev:write-image', name, bytes),
+  devQuit: () => ipcRenderer.send('dev:quit'),
+
   takeStartupFile: () => ipcRenderer.invoke('app:startup-file'),
   onOpenFile: (cb) => {
     const listener = (_e: Electron.IpcRendererEvent, path: string): void => cb(path)
