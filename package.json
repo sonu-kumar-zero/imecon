@@ -13,7 +13,8 @@
     "dist:linux": "electron-vite build && electron-builder --linux",
     "dist:win": "electron-vite build && electron-builder --win",
     "dist:mac": "electron-vite build && electron-builder --mac",
-    "dist:win-wsl": "bash scripts/dist-win-from-wsl.sh"
+    "dist:win-wsl": "bash scripts/dist-win-from-wsl.sh",
+    "build:packs": "IMECON_BUILD_PACKS=resources/books electron-vite dev"
   },
   "dependencies": {
     "jszip": "^3.10.2"

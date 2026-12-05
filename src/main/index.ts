@@ -1,6 +1,6 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, net, protocol, session, shell } from 'electron'
 import { existsSync, promises as fs } from 'fs'
-import { basename, join } from 'path'
+import { basename, join, resolve } from 'path'
 import { pathToFileURL } from 'url'
 import { BOOK_EXTENSION, IMAGE_EXTENSIONS, PACK_EXTENSION, PublishRequest, SaveRequest, STICKER_EXTENSIONS, Template } from '@shared/types'
 import * as ws from './workspace'
@@ -280,7 +280,12 @@ function registerIpc(): void {
   })
 
   // Developer pack builder (npm run build:packs): renders the bundled books, then quits.
-  ipcMain.handle('dev:pack-build-dir', () => (!app.isPackaged && process.env['IMECON_BUILD_PACKS']) || null)
+  ipcMain.handle('dev:pack-build-dir', async () => {
+    const dir = !app.isPackaged && process.env['IMECON_BUILD_PACKS']
+    if (!dir) return null
+    await fs.mkdir(resolve(dir), { recursive: true })
+    return resolve(dir)
+  })
   ipcMain.handle('dev:write-image', async (_e, name: string, bytes: Uint8Array) => {
     if (app.isPackaged) throw new Error('not available')
     await fs.writeFile(join(ws.imagesDir(), basename(name)), bytes)
